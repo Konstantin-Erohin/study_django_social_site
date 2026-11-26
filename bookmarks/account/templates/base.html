@@ -1,0 +1,73 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <title>{% block title %}{% endblock %}</title>
+    {% comment %}
+    rel="stylesheet" говорит браузеру, что файл по адресу href — это таблица стилей
+    CSS для этой страницы. Браузер загружает файл и применяет его правила к HTML
+    {% endcomment %}
+    <link href="{% static "css/base.css" %}" rel="stylesheet">
+</head>
+<body>
+    <div id="header">
+        {% comment %}
+        <span> оборачивает текст, чтобы к нему можно было применить стили. 
+        Атрибут class="logo" позволяет обратиться к этому элементу в CSS
+        {% endcomment %}
+        <span class="logo">Bookmarks</span>
+        {% if request.user.is_authenticated %}
+            <ul class="menu">
+                {% comment %}
+                Переменную section я передаю из представления dashboard
+                {% endcomment %}
+                <li {% if section == "dashboard" %}class="selected"{% endif %}>
+                    <a href="{% url "dashboard" %}">My dashboard</a>
+                </li>
+                <li {% if section == "images" %}class="selected"{% endif %}>
+                    {% comment %}
+                    href="#" это просто url-заглушка
+                    {% endcomment %}
+                    <a href="#">Images</a>
+                </li>
+                <li {% if section == "people" %}class="selected"{% endif %}>
+                    <a href="#">People</a>
+                </li>
+            </ul>
+        {% endif %}
+        <span class="user">
+            {% if request.user.is_authenticated %}
+                Hello {{ request.user.first_name|default:request.user.username }},
+                <form action="{% url "logout" %}" method="post">
+                    <button type="submit">Logout</button>
+                    {% csrf_token %}
+                </form>
+            {% else %}
+                <a href="{% url "login" %}">Log-in</a>
+            {% endif %}
+        </span>
+    </div>
+    {% comment %}
+    Контекстный процессор messages делает уведомления доступными шаблону.
+    При переборе они помечаются как прочитанные и после завершения ответа
+    убираются из хранилища.
+    {% endcomment %}
+    {% if messages %}
+        <ul class="messages">
+            {% for message in messages %}
+                {# tags задаёт CSS-класс, например success или error. #}
+                <li class="{{ message.tags }}">
+                    {# safe разрешает отображать HTML внутри текста сообщения. #}
+                    {{ message|safe }}
+                    {# Для закрытия сообщения по нажатию нужен JavaScript. #}
+                    <a href="#" class="close">x</a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+    <div id="content">
+        {% block content %}
+        {% endblock %}
+    </div>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# env
+env
+.env
+
+# БД
+db.sqlite3
+
+# Локальные HTTPS-сертификаты и ключи
+*.crt
+*.key
+*.pem
+
+# Кеш python
+__pycache__
+
+# MacOS
+.DS_Store
+
+# Загруженные пользователями файлы
+/bookmarks/media/

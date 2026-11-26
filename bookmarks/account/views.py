@@ -1,0 +1,121 @@
+from django.contrib.auth import authenticate, login
+from django.contrib.auth.decorators import login_required
+from django.http import HttpResponse
+from django.shortcuts import render
+from django.contrib import messages # Для всплывающих информационных сообщений
+
+from .forms import LoginForm, UserRegistrationForm, UserEditForm, ProfileEditForm
+from .models import Profile
+
+# Create your views here.
+def user_login(request):
+    if request.method == 'POST':
+        form = LoginForm(request.POST)
+        if form.is_valid():
+            cd = form.cleaned_data
+            user = authenticate(
+                request,
+                username=cd['username'],
+                password=cd['password']
+            )
+            if user is not None:
+                if user.is_active:
+                    login(request, user)
+                    return HttpResponse('Authenticated successfully')
+                else:
+                    return HttpResponse('Disabled account')
+            else:
+                return HttpResponse('Invalid login')
+    else:
+        form = LoginForm()
+    return render(
+        request,
+        'account/login.html',
+        {'form': form}
+    )
+
+
+# Проверяет request.user.is_authenticated.
+# Django определяет пользователя по данным сессии до вызова представления.
+# Если пользователь не вошёл, отправляем его на страницу входа.
+# В next сохраняется адрес страницы, которую он хотел открыть.
+# Например: /account/login/?next=/account/
+# Т.е. именно login_required добавляет next и записывает туда url.
+@login_required
+def dashboard(request):
+    return render(
+        request,
+        'account/dashboard.html',
+        {'section': 'dashboard'}
+    )
+
+
+def register(request):
+    if request.method == 'POST':
+        user_form = UserRegistrationForm(request.POST)
+        if user_form.is_valid():
+            # Создать новый объект пользователя,
+            # но пока не сохранять его
+            new_user = user_form.save(commit=False)
+            # Установить выбранный пароль. set_password хэширует пароль
+            # перед его сохранением в БД.
+            new_user.set_password(
+                user_form.cleaned_data['password']
+            )
+            # Сохранить объект User
+            new_user.save()
+            # Создать профиль пользователя
+            Profile.objects.create(user=new_user)
+            return render(
+                request,
+                'account/register_done.html',
+                {'new_user': new_user}
+            )
+    else:
+        user_form = UserRegistrationForm()
+    return render(
+        request,
+        'account/register.html',
+        {'user_form': user_form}
+    )
+
+
+@login_required
+def edit(request):
+    if request.method == 'POST':
+        # instance указывает на запись пользователя, которую нужно обновить.
+        # Обе формы получают одинаковый request.POST, но каждая
+        # выбирает из него только свои поля
+        user_form = UserEditForm(
+            instance=request.user, # user в request автоматически передаёт AuthenticationMiddleware
+            data=request.POST
+        )
+        profile_form = ProfileEditForm(
+            instance=request.user.profile,
+            data=request.POST,
+            files=request.FILES
+        )
+        if user_form.is_valid() and profile_form.is_valid():
+            user_form.save()
+            profile_form.save()
+            # Добавляем одноразовое сообщение. Оно станет доступно
+            # в шаблоне через messages, а его уровень задаст CSS-класс success.
+            messages.success(
+                request,
+                'Profile updated successfully'
+            )
+        else:
+            # Общее уведомление об ошибке.
+            # Подробные ошибки полей находятся в самих формах.
+            messages.error(request, 'Error updating your profile')
+    else:
+        user_form = UserEditForm(instance=request.user)
+        profile_form = ProfileEditForm(instance=request.user.profile)
+    return render (
+        request,
+        'account/edit.html',
+        {
+            'user_form': user_form,
+            'profile_form': profile_form
+        }
+    )
