@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'social_django', # Для OAuth2.0 аутентификации
     'django_extensions', # Для запуска сервера через https
+    'images.apps.ImagesConfig',
 ]
 
 # Данные сессий хранятся в БД в таблице django_session.
@@ -183,3 +184,10 @@ SOCIAL_AUTH_PIPELINE = [
     'social_core.pipeline.social_auth.load_extra_data',
     'social_core.pipeline.user.user_details',
 ]
+
+# Если HTML-контейнер для добавления изображения в закладки не появляется, то может быть это из-за
+# ошибки MIME-типа (соотношение JavaScript и CSS). Тогда можно попробовать раскомментировать этот код:
+# if DEBUG:
+#     import mimetypes
+#     mimetypes.add_type('application/javascript', '.js', True)
+#     mimetypes.add_type('text/css', '.css', True)

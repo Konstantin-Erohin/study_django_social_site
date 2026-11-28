@@ -4,8 +4,22 @@
 
 {% block content %}
     <h1>Dashboard</h1>
+    {% with total_images_created=request.user.images_created.count %}
+        <p>Welcome to your dashboard.
+            You have bookmarked {{ total_images_created }} images{{ total_images_created|pluralize }}.
+        </p>
+    {% endwith %}
+    {% comment %}
+    Ссылка содержит JavaScript загрузчика. При перетаскивании в закладки
+    браузер сохраняет этот код как адрес закладки.
+    При запуске на другом сайте загрузчик подключает наш bookmarklet.js.
+    После изменения загрузчика нужно заново сохранить закладку.
+    {% endcomment %}
+    <p>Drag the following button to your bookmarks toolbar
+        to bookmark images from other websites -
+        <a href="javascript:{% include "bookmarklet_launcher.js" %}" class="button">Bookmark it</a>
+    </p>
     <p>
-        Welcome to your dashboard. You can <a href="{% url 'edit' %}">edit your
-profile</a> or <a href="{% url 'password_change' %}">change your password</a>.
+        You can also <a href="{% url "edit" %}">edit your profile</a> or <a href="{% url "password_change" %}">change your password</a>.
     </p>
 {% endblock %}

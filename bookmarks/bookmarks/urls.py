@@ -27,6 +27,7 @@ urlpatterns = [
         'social-auth/',
         include('social_django.urls', namespace='social')
     ),
+    path('images/', include('images.urls', namespace='images')),
 ]
 
 # Здесь static() создаёт маршруты, а urlpatterns += добавляет их к существующим.
