@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}{{ image.title }}{% endblock %}
+
+{% block content %}
+    <h1>{{ image.title }}</h1>
+    {% comment %}
+    Старый вариант. Браузер загружал исходный файл изображения.
+    <img src="{{ image.image.url }}" class="image-detail">
+    {% endcomment %}
+
+    {# Подключаем библиотеку тегов для создания миниатюр. #}
+    {% load thumbnail %}
+
+    {% comment %}
+    Показываем уменьшенную копию шириной 300 пикселей.
+    Высота вычисляется автоматически с сохранением пропорций.
+    При нажатии на миниатюру открывается оригинальный файл.
+    {% endcomment %}
+    <a href="{{ image.image.url }}">
+        {# {% thumbnail image.image 300x0 %} получает файл из поля image.image и возвращает URL его уменьшенной копии. #}
+        <img src="{% thumbnail image.image 300x0 %}" class="image-detail">
+    </a>
+
+    {% with total_likes=image.users_like.count %}
+        <div class="image-info">
+            <div>
+                <span class="count">
+                    {{ total_likes }} like{{ total_likes|pluralize }}
+                </span>
+            </div>
+            {{ image.description|linebreaks }}
+        </div>
+        <div class="image-likes">
+            {% for user in image.users_like.all %}
+                <div>
+                    {% if user.profile.photo %}
+                        <img src="{{ user.profile.photo.url }}">
+                    {% endif %}
+                    <p>{{ user.first_name}}</p>
+                </div>
+            {% empty %}
+                Nobody likes this image yet.
+            {% endfor %}
+        </div>
+    {% endwith %}
+{% endblock %}

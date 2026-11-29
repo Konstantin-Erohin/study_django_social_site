@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     'social_django', # Для OAuth2.0 аутентификации
     'django_extensions', # Для запуска сервера через https
     'images.apps.ImagesConfig',
+    'easy_thumbnails', # Для создания миниатюр из изображений
 ]
 
 # Данные сессий хранятся в БД в таблице django_session.

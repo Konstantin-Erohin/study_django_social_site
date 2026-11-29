@@ -8,4 +8,9 @@ app_name = 'images'
 
 urlpatterns = [
     path('create/', views.image_created, name='create'),
+    path(
+        'detail/<int:id>/<slug:slug>/',
+        views.image_detail,
+        name='detail'
+    )
 ]

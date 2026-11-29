@@ -1,6 +1,7 @@
 from django.db import models
 from django.conf import settings
 from django.utils.text import slugify # Для переопределения метода save() модели Image
+from django.urls import reverse # Для определения URL
 
 # Create your models here.
 class Image(models.Model):
@@ -47,3 +48,7 @@ class Image(models.Model):
         # Родительский save() сохраняет объект в БД. Без super().save(...) значение slug изменилось бы 
         # только в объекте Python, а запись в БД не сохранилась бы.
         super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        return reverse("images:detail", args=[self.id, self.slug])
+    
