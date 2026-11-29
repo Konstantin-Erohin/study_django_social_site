@@ -22,12 +22,26 @@
         <img src="{% thumbnail image.image 300x0 %}" class="image-detail">
     </a>
 
-    {% with total_likes=image.users_like.count %}
+    {% with total_likes=image.users_like.count users_like=image.users_like.all %}
         <div class="image-info">
             <div>
                 <span class="count">
-                    {{ total_likes }} like{{ total_likes|pluralize }}
+                <span class="total">{{ total_likes }}</span>
+                like{{ total_likes|pluralize }}
                 </span>
+                {% comment %}
+                image приходит из представления image_detail.
+                В data-id записываем идентификатор изображения.
+                В data-action записываем действие следующего нажатия — like или unlike.
+                JavaScript прочитает эти значения через dataset и отправит в image_like.
+                {% endcomment %}
+                <a href="#" data-id="{{ image.id }}" data-action="{% if request.user in users_like %}un{% endif %}like" class="like button">
+                    {% if request.user not in users_like %}
+                        Like
+                    {% else %}
+                        Unlike
+                    {% endif %}
+                </a>
             </div>
             {{ image.description|linebreaks }}
         </div>
@@ -44,4 +58,57 @@
             {% endfor %}
         </div>
     {% endwith %}
+{% endblock %}
+{% block domready %}
+    // Django подставляет адрес маршрута до представления images:like
+    const url = '{% url "images:like" %}';
+    var options = {
+        method: 'POST',
+        // csrftoken объявлен в base.html и прочитан из cookie браузера.
+        // Django проверит этот заголовок до выполнения image_like().
+        headers: {'X-CSRFToken': csrftoken},
+        mode: 'same-origin'
+    }
+
+    document.querySelector('a.like').addEventListener('click', function(e){
+        // e передаёт браузер. Отменяем обычный переход по ссылке.
+        e.preventDefault();
+        // this — ссылка, на которую нажали. Когда происходит клик, браузер вызывает функцию
+        // и устанавливает this равным элементу, на котором зарегистрирован обработчик (like).
+        var likeButton = this;
+
+        // Добавить тело запроса
+        var formData = new FormData();
+        // Читаем data-id и data-action из HTML кнопки.
+        // Имена 'id' и 'action' станут ключами в request.POST на сервере.
+        formData.append('id', likeButton.dataset.id);
+        formData.append('action', likeButton.dataset.action);
+        // Добавляем отправляемые поля в тело POST-запроса.
+        options['body'] = formData;
+
+        // Отправляем HTTP-запрос в image_like(), оставаясь на текущей странице.
+        fetch(url, options)
+        .then(response => response.json())
+        .then(data => {
+            if (data['status'] === 'ok')
+            {
+                // Запоминаем действие, которое только что выполнил сервер.
+                var previousAction = likeButton.dataset.action;
+
+                // Устанавливаем противоположное действие для следующего клика.
+                // условие ? значение_если_истина : значение_если_ложь
+                var action = previousAction === 'like' ? 'unlike' : 'like';
+
+                likeButton.dataset.action = action;
+                likeButton.innerHTML = action;
+
+                // Найти HTML-элемент с числом лайков
+                var likeCount = document.querySelector('span.count .total');
+                // Прочитать содержимое эдемента и преобразовать его в число
+                var totalLikes = parseInt(likeCount.innerHTML); // likeCount.innerHTML '5' — строка; parseInt('5') 5 — число
+                // Обновить количество лайков
+                likeCount.innerHTML = previousAction === 'like' ? totalLikes +1 : totalLikes -1;
+            }
+        });
+    });
 {% endblock %}

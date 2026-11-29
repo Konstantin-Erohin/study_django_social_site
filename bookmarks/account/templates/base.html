@@ -69,5 +69,22 @@
         {% block content %}
         {% endblock %}
     </div>
+    {# Загрузить библиотеку js-cookie в браузер пользователя #}
+    <script src="//cdn.jsdelivr.net/npm/js-cookie@3.0.5/dist/js.cookie.min.js"></script>
+    <script>
+        // Получить csrftoken, установленный Django, из cookie в браузере пользователя
+        const csrftoken = Cookies.get('csrftoken');
+        // addEventListener используется для определения функции, которая будет вызываться при
+        // наступлении заданного события. Мы передаём событие DOMContentLoaded, которое срабатывает, когда
+        // начальный HTML-документ полностью загружен и иерархия модели DOM полностью сформирована.
+        // Исходный код внутри функции будет выполнен только после того, как DOM будет готов.
+        // в (event) event передаёт сам браузер, но у меня он сейчас не испльзуется. Т.е. можно было сделать () => {}
+        document.addEventListener('DOMContentLoaded', (event) => {
+            // DOM загружен. Используем block domready, чтобы любой шаблон, расширяющий базовый base.html
+            // мог вставлять сюда код JavaScript.
+            {% block domready %}
+            {% endblock %}
+        })
+    </script>
 </body>
 </html>
