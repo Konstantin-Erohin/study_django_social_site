@@ -12,8 +12,17 @@ class Image(models.Model):
     )
     title = models.CharField(max_length=200)
     slug = models.SlugField(max_length=200, blank=True)
-    url = models.URLField(max_length=2000)
+    url = models.URLField(max_length=2000) # Хранит url картинки из интернета, например https://example.com/photos/cat.jpg
+
+    # В БД хранится относительный путь к скачанному файлу.
+    # Сам файл сохраняется в хранилище, локально — внутри MEDIA_ROOT.
+    # upload_to задаёт подпапку с датой сохранения.
+    # obj.image.name — относительный путь, например images/2026/12/05/cat.jpg.
+    # obj.image.url — адрес файла для браузера, формируемый хранилищем.
+    # При локальном хранении он использует MEDIA_URL и будет примерно таким:
+    # /media/images/2026/12/05/cat.jpg
     image = models.ImageField(upload_to='images/%Y/%m/%d')
+
     description = models.TextField(blank=True)
     created = models.DateField(auto_now_add=True) # Установит текущую дату и время автоматически при создании
 

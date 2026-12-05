@@ -88,22 +88,30 @@ def image_like(request):
 @login_required
 def image_list(request):
     images = Image.objects.all()
+    # Paginator выбирает отдельную порцию из общей выборки.
     paginator = Paginator(images, 8) # 8 изображений на страницу
+    # JavaScript передаёт параметры в URL: /images/?images_only=1&page=2.
+    # page выбирает порцию, images_only просит вернуть только карточки.
     page = request.GET.get('page') # Получить запрошенный номер страницы
     # Узнать из запроса должна ли прорисовываться вся страница целиком или только новый изображения
     images_only = request.GET.get('images_only')
     try:
         images = paginator.page(page)
     except PageNotAnInteger:
-        # Если страница не является целым числом, то вернуть первую страницу
+        # Если страница не является целым числом, то вернуть первую страницу (это всегда при первом вызове)
+        # Без page получаем None. Нечисловые значения попадают сюда тоже.
         images = paginator.page(1)
     except EmptyPage: # Если страница вне допустимого диапазона
         if images_only:
-            # Если AJAX-запрос и страница вне диапазона, то вернуть пустую страницу
+            # Если AJAX-запрос и страница вне диапазона, то вернуть пустую страницу, чтобы JS перестал
+            # запрашивать новые страницы.
+            # response.text() вернёт пустую строку, и JS установит emptyPage=true.
             return HttpResponse('')
         # Если страница вне диапазона, то вернуть последнюю страницу результатов
         images = paginator.page(paginator.num_pages)
+    # А это срабатывает, когда прокрутка уже началась и запрашивается следующая пачка картинок
     if images_only:
+        # Только HTML карточек. JS добавит его в конец контейнера #image-list.
         return render(
             request,
             'images/image/list_images.html',
@@ -112,6 +120,8 @@ def image_list(request):
                 'images': images
             }
         )
+    # Полный шаблон включает карточки через include и JavaScript загрузки.
+    # Если страница открыта в первый раз, то всегда выполняется это, т.к. images_only ещё не задан.
     return render(
         request,
         'images/image/list.html',

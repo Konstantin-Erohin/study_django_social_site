@@ -1,10 +1,18 @@
+{% comment %}
+Общий HTML-фрагмент карточек. Переменную images передаёт image_list.
+При первом открытии включается в list.html через include.
+При фоновой загрузке возвращается отдельно и добавляется JavaScript
+в контейнер #image-list.
+{% endcomment %}
 {% load thumbnail %}
 {% for image in images %}
     <div class="image">
+        {# При нажатии на картинку откроется её детальная страница по адресу /images/detail/<id>/<slug>/. #}
         <a href="{{ image.get_absolute_url }}">
             {# crop="smart" умно обрезает изображение по краям под 300x300 формат #}
             {% thumbnail image.image 300x300 crop="smart" as im %}
             <a href="{{ image.get_absolute_url }}">
+                {# src скачает картинку по указанному адресу #}
                 <img src="{{ im.url }}">
             </a>
         </a>
