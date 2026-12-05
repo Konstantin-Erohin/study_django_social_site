@@ -2,8 +2,9 @@ from django.shortcuts import render, redirect
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404
-from django.http import JsonResponse
+from django.http import JsonResponse, HttpResponse
 from django.views.decorators.http import require_POST
+from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 
 from .forms import ImageCreateForm
 from .models import Image
@@ -81,3 +82,41 @@ def image_like(request):
             pass
     # JavaScript получит status='error', если данных нет или изображение не найдено.
     return JsonResponse({'status': 'error'})
+
+
+# Представление бесконечной прокрутки изображений
+@login_required
+def image_list(request):
+    images = Image.objects.all()
+    paginator = Paginator(images, 8) # 8 изображений на страницу
+    page = request.GET.get('page') # Получить запрошенный номер страницы
+    # Узнать из запроса должна ли прорисовываться вся страница целиком или только новый изображения
+    images_only = request.GET.get('images_only')
+    try:
+        images = paginator.page(page)
+    except PageNotAnInteger:
+        # Если страница не является целым числом, то вернуть первую страницу
+        images = paginator.page(1)
+    except EmptyPage: # Если страница вне допустимого диапазона
+        if images_only:
+            # Если AJAX-запрос и страница вне диапазона, то вернуть пустую страницу
+            return HttpResponse('')
+        # Если страница вне диапазона, то вернуть последнюю страницу результатов
+        images = paginator.page(paginator.num_pages)
+    if images_only:
+        return render(
+            request,
+            'images/image/list_images.html',
+            {
+                'section': 'images',
+                'images': images
+            }
+        )
+    return render(
+        request,
+        'images/image/list.html',
+        {
+            'section': 'images',
+            'images': images
+        }
+    )

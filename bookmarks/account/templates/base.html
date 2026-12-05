@@ -28,7 +28,7 @@
                     {% comment %}
                     href="#" это просто url-заглушка
                     {% endcomment %}
-                    <a href="#">Images</a>
+                    <a href="{% url "images:list" %}">Images</a>
                 </li>
                 <li {% if section == "people" %}class="selected"{% endif %}>
                     <a href="#">People</a>
