@@ -1,5 +1,6 @@
 from django.db import models
 from django.conf import settings
+from django.contrib.auth import get_user_model
 
 # Create your models here.
 
@@ -40,3 +41,62 @@ class Profile(models.Model):
 
     def __str__(self):
         return f'Profile of {self.user.username}'
+
+
+# Один объект Contact — одна направленная подписка.
+# Например, user_from=Костя и user_to=Антон означает, что Костя подписан на Антона.
+# В БД хранятся идентификаторы обоих пользователей и дата создания подписки.
+class Contact(models.Model):
+    # Кто подписывается. user.rel_from_set.all() возвращает объекты Contact
+    # для исходящих подписок этого пользователя, включая дату каждой подписки.
+    user_from = models.ForeignKey(
+        'auth.User',
+        related_name='rel_from_set',
+        on_delete=models.CASCADE
+    )
+    # На кого подписываются. user.rel_to_set.all() возвращает объекты Contact
+    # для входящих подписок на этого пользователя.
+    user_to = models.ForeignKey(
+        'auth.User',
+        related_name='rel_to_set',
+        on_delete=models.CASCADE
+    )
+    created = models.DateTimeField(auto_now_add=True) # created будет автоматически заполняться при создании
+
+    class Meta:
+        indexes = [
+            models.Index(fields=['-created']),
+        ]
+        ordering = ['-created']
+
+    def __str__(self):
+        return f'{self.user_from} follows {self.user_to}'
+
+
+# Добавить новое поле в User динамически
+# Получаем класс модели пользователя. add_to_class() добавляет ему поле
+# following при загрузке этого модуля, словно оно объявлено внутри класса User.
+user_model = get_user_model()
+user_model.add_to_class(
+    'following',
+    models.ManyToManyField(
+        # Пользователь связан с другими пользователями той же модели.
+        'self',
+        # Связи хранятся в нашей таблице Contact. Отдельная автоматическая
+        # таблица подписок и столбец following в таблице пользователей не нужны.
+        # По порядку внешних ключей Contact Django определяет направление
+        # от user_from к user_to.
+        # kostya.following.all() находит Contact с user_from=Костя
+        # и возвращает пользователей из user_to, например Антона и Машу (как QuerySet).
+        through=Contact,
+        # Обратное обращение возвращает пользователей, подписанных на данного.
+        # anton.followers.all() находит Contact с user_to=Антон
+        # и возвращает пользователей из user_from.
+        # following/followers возвращают пользователей, а rel_from_set/
+        # rel_to_set — сами записи Contact с дополнительным полем created.
+        related_name='followers',
+        # Подписка Костя - Антон не создаёт подписку Антон - Костя.
+        # Для обратной подписки нужна отдельная запись Contact.
+        symmetrical=False
+    )
+)
