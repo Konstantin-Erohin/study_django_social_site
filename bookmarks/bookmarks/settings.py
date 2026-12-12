@@ -13,6 +13,8 @@ https://docs.djangoproject.com/en/5.0/ref/settings/
 from pathlib import Path
 from decouple import config
 
+from django.urls import reverse_lazy
+
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -192,3 +194,11 @@ SOCIAL_AUTH_PIPELINE = [
 #     import mimetypes
 #     mimetypes.add_type('application/javascript', '.js', True)
 #     mimetypes.add_type('text/css', '.css', True)
+
+# ABSOLUTE_URL_OVERRIDES не было по дефолту, я его добавил.
+# Django добавляет метод get_absolute_url() динамически в любые модели, которые указаны в ABSOLUTE_URL_OVERRIDES.
+ABSOLUTE_URL_OVERRIDES = {
+    # Переопределяем get_absolute_url() стандартной модели User.
+    # Метод возвращает адрес user_detail для username данного пользователя.
+    'auth.user': lambda u: reverse_lazy('user_detail', args=[u.username])
+}
