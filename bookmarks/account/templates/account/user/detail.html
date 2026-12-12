@@ -21,54 +21,93 @@
 
         request.user — текущий посетитель, определённый Django по сессии.
         По его наличию среди подписчиков выбираем действие follow или unfollow.
+
+        Например, Палома открыла страницу Антонио с id=5.
+        Тогда user — Антонио, request.user — Палома, а data-id будет равен 5.
+        href="#" — заглушка, переход по которой отменит JavaScript.
+        В data-action условие добавляет un перед follow, если подписка уже есть.
+        Класс follow нужен для поиска кнопки в JS, button — для оформления.
         {% endcomment %}
         <a href="#" data-id="{{ user.id }}" data-action="{% if request.user in user.followers.all %}un{% endif %}follow" class="follow button">
+            {# Django выбирает текст кнопки, который отобразится пользователю. #}
             {% if request.user not in user.followers.all %}
                 Follow
             {% else %}
                 Unfollow
             {% endif %}
         </a>
+        {# Передаём в шаблон карточек изображения владельца страницы под именем images. #}
         <div id="image-list" class="image-container">
             {% include "images/image/list_images.html" with images=user.images_created.all %}
         </div>
     {% endwith %}
 {% endblock %}
+{# Django вставит этот блок в обработчик DOMContentLoaded из base.html. #}
 {% block domready %}
     // var const = '{% url "user_follow"%}'; как в книге написано нельзя
     // нужно const url = '{% url "user_follow"%}';
+    // Django на сервере подставляет адрес /account/users/follow/.
     const url = '{% url "user_follow"%}';
+    // Пока только готовим настройки. Запрос отправится при вызове fetch().
     var options = {
+        // Метод определяет, что запрос будет POST, а не GET.
         method: 'POST',
+        // csrftoken прочитан из cookie в base.html. Сервер проверит этот заголовок.
         headers: {'X-CSRFToken': csrftoken},
+        // Разрешаем запрос только на тот же протокол, хост и порт.
         mode: 'same-origin'
     }
 
+    // Находим ссылку с классом follow и назначаем функцию на будущее нажатие.
+    // Браузер передаст событие в e, а this у обычной функции будет этой ссылкой.
     document.querySelector('a.follow').addEventListener('click', function(e){
+        // Отменяем переход по href="#", чтобы остаться на текущей странице.
         e.preventDefault();
+        // Сохраняем нажатый HTML-элемент для чтения атрибутов и изменения текста.
         var followButton = this;
 
         // Добавить тело запроса
+        // Создаём контейнер полей для тела POST-запроса.
         var formData = new FormData();
+        // data-id из HTML читается как dataset.id. Отправляем его под именем id.
+        // В примере это id=5 — Антонио, на которого подписывается Палома.
         formData.append('id', followButton.dataset.id);
+        // Читаем текущее data-action и отправляем action=follow или action=unfollow.
         formData.append('action', followButton.dataset.action);
+        // Связываем подготовленные поля с настройками запроса.
         options['body'] = formData;
 
         // Отправить HTTP-запроса
+        // Теперь отправляем запрос в user_follow(). Оно прочитает request.POST.
+        // Текущего пользователя сервер определит по сессии как request.user.
         fetch(url, options)
+        // Получаем HTTP-ответ и преобразуем его JSON-тело в объект JavaScript.
         .then(response => response.json())
+        // data — результат JsonResponse, например {status: 'ok'}.
         .then(data => {
+            // Меняем интерфейс только после подтверждения успеха сервером.
             if (data['status'] === 'ok'){
+                // Запоминаем действие, которое только что выполнил сервер.
                 var previousAction = followButton.dataset.action;
 
                 // Переключить текст кнопки и data-action
+                // После follow следующим действием будет unfollow, и наоборот.
                 var action = previousAction === 'follow' ? 'unfollow' : 'follow';
+                // Следующий клик прочитает обновлённое значение из dataset.action.
                 followButton.dataset.action = action;
+                // Заменяем видимый текст ссылки, например:
+                // <a href="#" data-id="5" data-action="unfollow" class="follow button">
+                //    unfollow - Это и есть followButton.innerHTML
+                // </a>
                 followButton.innerHTML = action;
 
                 // Обновить количество подписчиков
+                // Находим внутренний span.total внутри внешнего span.count.
                 var followerCount = document.querySelector('span.count .total');
+                // Преобразуем текст числа, например '0', в число 0 для арифметики.
                 var totalFollowers = parseInt(followerCount.innerHTML);
+                // Сервер вернул только статус. Новое число вычисляем в браузере:
+                // прибавляем 1 после подписки или вычитаем 1 после отписки.
                 followerCount.innerHTML = previousAction === 'follow' ? totalFollowers + 1 : totalFollowers - 1
             }
         })
