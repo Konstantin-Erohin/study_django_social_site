@@ -13,6 +13,15 @@
             <span class="total">{{ total_followers }}</span>
             follower{{ total_followers|pluralize }}
         </span>
+        {% comment %}
+        user приходит из представления user_detail и обозначает владельца страницы.
+        В data-id записываем его id — на кого нужно подписаться.
+        JavaScript прочитает data-id через followButton.dataset.id
+        и отправит значение в POST под именем id.
+
+        request.user — текущий посетитель, определённый Django по сессии.
+        По его наличию среди подписчиков выбираем действие follow или unfollow.
+        {% endcomment %}
         <a href="#" data-id="{{ user.id }}" data-action="{% if request.user in user.followers.all %}un{% endif %}follow" class="follow button">
             {% if request.user not in user.followers.all %}
                 Follow
@@ -24,4 +33,44 @@
             {% include "images/image/list_images.html" with images=user.images_created.all %}
         </div>
     {% endwith %}
+{% endblock %}
+{% block domready %}
+    // var const = '{% url "user_follow"%}'; как в книге написано нельзя
+    // нужно const url = '{% url "user_follow"%}';
+    const url = '{% url "user_follow"%}';
+    var options = {
+        method: 'POST',
+        headers: {'X-CSRFToken': csrftoken},
+        mode: 'same-origin'
+    }
+
+    document.querySelector('a.follow').addEventListener('click', function(e){
+        e.preventDefault();
+        var followButton = this;
+
+        // Добавить тело запроса
+        var formData = new FormData();
+        formData.append('id', followButton.dataset.id);
+        formData.append('action', followButton.dataset.action);
+        options['body'] = formData;
+
+        // Отправить HTTP-запроса
+        fetch(url, options)
+        .then(response => response.json())
+        .then(data => {
+            if (data['status'] === 'ok'){
+                var previousAction = followButton.dataset.action;
+
+                // Переключить текст кнопки и data-action
+                var action = previousAction === 'follow' ? 'unfollow' : 'follow';
+                followButton.dataset.action = action;
+                followButton.innerHTML = action;
+
+                // Обновить количество подписчиков
+                var followerCount = document.querySelector('span.count .total');
+                var totalFollowers = parseInt(followerCount.innerHTML);
+                followerCount.innerHTML = previousAction === 'follow' ? totalFollowers + 1 : totalFollowers - 1
+            }
+        })
+    });
 {% endblock %}
