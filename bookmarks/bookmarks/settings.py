@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'django_extensions', # Для запуска сервера через https
     'images.apps.ImagesConfig',
     'easy_thumbnails', # Для создания миниатюр из изображений
+    'actions.apps.ActionsConfig',
 ]
 
 # Данные сессий хранятся в БД в таблице django_session.
