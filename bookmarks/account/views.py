@@ -48,11 +48,27 @@ def user_login(request):
 def dashboard(request):
     # По умолчанию показать все действия
     actions = Action.objects.exclude(user=request.user)
+    # Выбираем только id пользователей, на которых подписан текущий пользователь.
+    # flat=True даёт QuerySet значений [2, 5] вместо кортежей [(2,), (5,)].
+    # Этот параметр допустим при выборе одного поля.
     following_ids = request.user.following.values_list('id', flat=True)
     if following_ids:
         # Если пользователь подписан на других то извлечь только их действия
         actions = actions.filter(user_id__in=following_ids)
     # actions = actions[:10]
+    # Шаблон ленты читает action.user, action.user.profile и action.target.
+    # Без предварительной загрузки эти обращения могут вызывать отдельные запросы
+    # для каждого события: один запрос списка и много запросов связанных объектов (N+1).
+    # select_related использует SQL JOIN: вместе с Action одним запросом загружаются
+    # автор (ForeignKey user) и его профиль (обратная связь OneToOne).
+    # user__profile означает переход Action -> User -> Profile.
+    # prefetch_related('target') загружает цели событий отдельными запросами
+    # и связывает их с Action в памяти Python. Здесь target — GenericForeignKey:
+    # цели группируются по модели, например Image и User, и загружаются группами.
+    # Поэтому запросы нужны для типов целей, а не для каждой отдельной записи.
+    # Если ContentType ещё не закешированы, для них тоже могут понадобиться запросы.
+    # При отображении шаблона повторные обращения к этим связям используют кеш.
+    # [:10] ограничивает выборку событиями первой десятки, до загрузки их связей.
     actions = actions.select_related(
         'user', 'user__profile'
     ).prefetch_related('target')[:10]
