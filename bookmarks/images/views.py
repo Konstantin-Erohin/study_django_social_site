@@ -8,6 +8,7 @@ from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 
 from .forms import ImageCreateForm
 from .models import Image
+from actions.utils import create_action
 
 # Create your views here.
 # Добавление изображение в bookmarklet
@@ -23,6 +24,7 @@ def image_created(request):
             # Назначить текущего пользователя элементу
             new_image.user = request.user
             new_image.save()
+            create_action(request.user, 'bookmarked image', new_image)
             # В image_created сообщение только добавляется. Поскольку возвращается редирект, 
             # шаблон там не отображается и сообщение ещё не прочитано. На странице base.html 
             # перебирает messages и выводит текст. После этого Django убирает сообщение из 
@@ -72,6 +74,7 @@ def image_like(request):
             if action == 'like':
                 # Если такой user уже есть, то ничего не произойдёт
                 image.users_like.add(request.user)
+                create_action(request.user, 'likes', image)
             else:
                 # Если такой user уже удалён, то ничего не произойдёт
                 image.users_like.remove(request.user)
