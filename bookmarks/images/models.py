@@ -35,6 +35,7 @@ class Image(models.Model):
         related_name='images_liked',
         blank=True
     )
+    total_likes = models.PositiveIntegerField(default=0)
 
     # Говорим django чтобы он по-умолчанию делал select с desk, 
     # а чтобы это быстрее работало создаём индекс
@@ -42,6 +43,7 @@ class Image(models.Model):
         # Индекс БД в убывающем порядке по полю created
         indexes = [
             models.Index(fields=['-created']),
+            models.Index(fields=['-total_likes']),
         ]
         # Атрибут, чтобы django сортировал результат в убывающем порядке
         ordering = ['-created']
