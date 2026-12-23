@@ -47,12 +47,17 @@ INSTALLED_APPS = [
     'images.apps.ImagesConfig',
     'easy_thumbnails', # Для создания миниатюр из изображений
     'actions.apps.ActionsConfig',
+    'debug_toolbar', # Для debug toolbar
 ]
 
 # Данные сессий хранятся в БД в таблице django_session.
 # Браузер хранит cookie sessionid с ключом сессии.
 # По умолчанию срок сессии — 14 дней.
 MIDDLEWARE = [
+    # Middleware для debug toolbar должно всегда стоять выше других middleware,
+    # кроме тех, что кодируют содержимое ответа (например GZipMiddleware).
+    'debug_toolbar.middleware.DebugToolbarMiddleware',
+
     'django.middleware.security.SecurityMiddleware',
 
     # Загружает сессию по cookie и предоставляет request.session.
@@ -203,3 +208,9 @@ ABSOLUTE_URL_OVERRIDES = {
     # Метод возвращает адрес user_detail для username данного пользователя.
     'auth.user': lambda u: reverse_lazy('user_detail', args=[u.username])
 }
+
+# Изначально INTERNAL_IPS вообще не было. Добавл это, чтобы debug toolbar появлялся
+# при запуске веб-сервера на 127.0.0.1
+INTERNAL_IPS = [
+    '127.0.0.1'
+]
