@@ -29,6 +29,9 @@
                 <span class="total">{{ total_likes }}</span>
                 like{{ total_likes|pluralize }}
                 </span>
+                </span class="count">
+                    {{ total_views }} view{{ total_views|pluralize }}
+                </span>
                 {% comment %}
                 image приходит из представления image_detail.
                 В data-id записываем идентификатор изображения.
